@@ -5,7 +5,7 @@ import { accept, plausible, maxSpeed } from "../domain/model";
 export const TASK = "qstride-route-v1";
 export function ingest(locations: LocationObject[]) {
   repo.atomic(() => {
-    const s = repo.active();
+    const s = repo.activeAny();
     if (s?.state !== "recording") return;
     let prev = repo.latest(s.id);
     for (const l of [...locations].sort((a, b) => a.timestamp - b.timestamp)) {

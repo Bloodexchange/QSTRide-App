@@ -7,6 +7,7 @@ import { repo } from "../src/data/db";
 import { history, distance, elevation, useRefresh } from "../src/data/hooks";
 import { share } from "../src/data/share";
 import { sections, seconds, clock } from "../src/domain/model";
+import { AccountCard } from "../src/components/AccountCard";
 export default function Profile() {
   useRefresh();
   const pref = usePrefs(),
@@ -24,6 +25,7 @@ export default function Profile() {
       <T bold size={36}>
         Profile
       </T>
+      <AccountCard />
       <Card>
         <View
           style={{
@@ -67,8 +69,8 @@ export default function Profile() {
         })}
       </Card>
       <Card>
-        <T bold>Username</T>
-        <Field label="Username" value={name} change={setName} />
+        <T bold>Display name</T>
+        <Field label="Display name" value={name} change={setName} />
         <B
           title="Save name"
           disabled={!name.trim() || name.trim() === pref.name}
@@ -111,7 +113,7 @@ export default function Profile() {
         <T bold>Location privacy</T>
         <T muted>
           Hide points within 200 metres of both ends on saved maps and exports.
-          Your full track stays on this device.
+          Full tracks stay on this device unless you enable private route backup.
         </T>
         <Choices
           items={["Hide ends", "Show full route"]}

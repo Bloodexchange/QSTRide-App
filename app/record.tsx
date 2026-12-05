@@ -1,3 +1,4 @@
+import { saveWorkout } from "../src/data/workoutSync";
 import React, { useState } from "react";
 import { View, Platform } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -124,7 +125,7 @@ export default function Record() {
             action(
               "Save activity",
               () => {
-                track.save();
+                track.save(saveWorkout);
                 router.navigate("/activities");
               },
               true,

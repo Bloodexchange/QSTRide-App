@@ -7,8 +7,9 @@ import {
   CircleDot,
   List,
   UserRound,
+  Trophy,
 } from "../src/components/icons";
-import { View, Image } from "react-native";
+import { View, Image, useWindowDimensions } from "react-native";
 import Animated, {
   FadeIn,
   useReducedMotion,
@@ -16,7 +17,13 @@ import Animated, {
 import { repo } from "../src/data/db";
 import { recover } from "../src/data/tracker";
 import { T, B, usePalette, usePrefs } from "../src/components/ui";
+import { AccountProvider, useAccount } from "../src/data/AccountProvider";
 export default function Layout() {
+  return <AccountProvider><AppTabs /></AccountProvider>;
+}
+function AppTabs() {
+  const { user } = useAccount();
+  const compact = useWindowDimensions().width < 360;
   const c = usePalette();
   const [ready, setReady] = React.useState(false),
     [error, setError] = React.useState(""),
@@ -57,7 +64,7 @@ export default function Layout() {
       </View>
     );
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView key={user?.id || "guest"} style={{ flex: 1 }}>
       <Tabs
         screenOptions={{
           headerShown: false,
@@ -68,15 +75,15 @@ export default function Layout() {
           tabBarLabelStyle: { fontWeight: "700" },
         }}
       >
-        {(["index", "explore", "record", "activities", "profile"] as const).map(
+        {(["index", "explore", "record", "activities", "leaderboard", "profile"] as const).map(
           (name, i) => {
-            const Icon = [House, Compass, CircleDot, List, UserRound][i];
+            const Icon = [House, Compass, CircleDot, List, Trophy, UserRound][i];
             return (
               <Tabs.Screen
                 key={name}
                 name={name}
                 options={{
-                  title: ["Home", "Explore", "Record", "Activities", "Profile"][
+                  title: ["Home", "Explore", "Record", compact ? "Log" : "Activities", "Ranks", "Profile"][
                     i
                   ],
                   tabBarIcon: ({ color }) =>
@@ -98,6 +105,7 @@ export default function Layout() {
             );
           },
         )}
+        <Tabs.Screen name="account" options={{ href: null }} />
         <Tabs.Screen name="details" options={{ href: null }} />
       </Tabs>
     </GestureHandlerRootView>

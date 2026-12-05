@@ -1,6 +1,6 @@
 {
   "name": "qstride",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "main": "index.js",
   "scripts": {
@@ -9,13 +9,16 @@
     "start": "expo start --dev-client",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "server": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON server/index.mjs",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@better-auth/expo": "1.7.29",
     "@expo/metro-runtime": "~6.1.2",
     "@maplibre/maplibre-react-native": "11.4.0",
+    "better-auth": "1.7.29",
     "expo": "54.0.38",
     "expo-constants": "~18.0.14",
     "expo-dev-client": "~6.0.21",
@@ -24,11 +27,15 @@
     "expo-haptics": "~15.0.8",
     "expo-linking": "~8.0.12",
     "expo-location": "~19.0.8",
+    "expo-network": "~8.0.8",
     "expo-router": "~6.0.24",
+    "expo-secure-store": "15.0.8",
     "expo-sharing": "~14.0.8",
     "expo-sqlite": "~16.0.10",
     "expo-status-bar": "~3.0.9",
     "expo-task-manager": "~14.0.9",
+    "expo-web-browser": "15.0.11",
+    "express": "5.3.0",
     "lucide-react-native": "0.562.0",
     "maplibre-gl": "6.20.0",
     "react": "19.1.0",
@@ -41,6 +48,7 @@
     "react-native-svg": "15.12.1",
     "react-native-web": "^0.21.0",
     "react-native-worklets": "0.5.1",
+    "zod": "4.6.7",
     "zustand": "^5.0.0"
   },
   "devDependencies": {

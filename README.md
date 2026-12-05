@@ -38,3 +38,22 @@ Run `npm test`, `npm run typecheck` and `npx expo install --check`. See PROGRESS
 7. Start a disposable test activity and wait for a fix. Run `adb shell am force-stop app.qstride.mobile`, reopen QSTRide and confirm the draft is paused with its stored points. Resume and verify that the recording starts a new segment. Confirm discard removes the draft.
 
 An emulator with an injected route can exercise the workflow and persistence. Use a physical device to verify satellite fixes, lock-screen delivery and battery behaviour. Avoid publishing test routes containing personal locations.
+
+## Accounts, automatic sync and rankings
+
+Use Node.js 24. Start the account API with `npm run server`. In a second terminal, run `npm run web -- --localhost` and open the Profile tab or `http://localhost:8081/account`. The web dev build on ports 8081 and 8082 uses `http://localhost:8787` for the API. The server keeps SQLite and its development session secret in the ignored `.qstride-data/` directory.
+
+Username accounts need a 3–24 character username and a password of at least eight characters. Choose **Move guest workouts to this account** in Profile to transfer older guest workouts. Saved workouts and summary statistics sync automatically. Enable **Back up GPS routes from this device** to include route coordinates in the private backup. Turning it off stops uploads from that device. Deleting a workout removes its cloud copy and its ranking contribution.
+
+Open **Ranks** to switch between the current day, week, month and year. Periods use Tashkent time, with the week starting on Monday. The top 50 rows sum distance from workouts that finished in the selected period. **Ranking settings** lets users opt in with a public nickname. The chart shows the nickname, total distance and workout count.
+
+### Google and shared deployments
+
+Create a Google OAuth **Web application** client and register these authorized redirect URIs as appropriate:
+
+- `http://localhost:8787/api/auth/callback/google` for local browser testing
+- `https://YOUR-QSTRIDE-HOST/api/auth/callback/google` for a shared HTTPS server
+
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the server environment and restart it. For a shared deployment, also set `NODE_ENV=production`, `BETTER_AUTH_URL=https://YOUR-QSTRIDE-HOST`, a random `BETTER_AUTH_SECRET` of at least 32 characters, and `QSTRIDE_DATA_DIR` to a persistent volume. Set `QSTRIDE_HOST=0.0.0.0` if required by your host. Export the web app with `npx expo export --platform web` and set `QSTRIDE_WEB_DIR=dist` to serve it from the same HTTPS origin. Keep server variables out of the Expo public environment.
+
+For Android or iOS, build the native app again with `EXPO_PUBLIC_QSTRIDE_API_URL` set to the shared HTTPS server. Expo opens Google in the system browser and returns to the app via the existing `qstride://` scheme.

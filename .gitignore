@@ -10,3 +10,4 @@ ios/
 *.jks
 .env*
 
+.qstride-data/

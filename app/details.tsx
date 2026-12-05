@@ -1,3 +1,4 @@
+import { deleteWorkout, saveWorkout, workoutSummary } from "../src/data/workoutSync";
 import React, { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { Page, Card, T, B, usePrefs } from "../src/components/ui";
@@ -7,7 +8,7 @@ import RouteMap from "../src/components/RouteMap";
 import { repo } from "../src/data/db";
 import { share } from "../src/data/share";
 import { useRefresh, distance, velocity, elevation } from "../src/data/hooks";
-import { gpx, metrics, sections, seconds, clock } from "../src/domain/model";
+import { gpx, sections, seconds, clock } from "../src/domain/model";
 export default function Details() {
   const { id } = useLocalSearchParams<{ id: string }>(),
     { bump } = useRefresh(),
@@ -24,7 +25,7 @@ export default function Details() {
     );
   const points = repo.fixes(s.id),
     groups = sections(points, p.privateEnds),
-    m = metrics(points),
+    m = workoutSummary(s.id, points),
     alts = points.filter((x) => x.alt !== null),
     when = (t: number) => new Date(t).toLocaleTimeString(),
     unit = p.imperial ? "mi" : "km";
@@ -53,7 +54,7 @@ export default function Details() {
           Average {velocity(m.avg, p.imperial)} · Max{" "}
           {velocity(m.max, p.imperial)}
         </T>
-        <T>Elevation gain {alts.length ? elevation(m.gain,p.imperial) : "—"}</T>
+        <T>Elevation gain {m.gain || alts.length ? elevation(m.gain,p.imperial) : "—"}</T>
         {s.sport === "Running" && (
           <T>
             Pace{" "}
@@ -94,7 +95,7 @@ export default function Details() {
             title="Save name"
             disabled={!edit.trim()}
             onPress={() => {
-              repo.put({ ...s, name: edit.trim() });
+              saveWorkout({ ...s, name: edit.trim() });
               rename(null);
               bump();
             }}
@@ -106,7 +107,7 @@ export default function Details() {
       <B
         title={s.star ? "Remove from saved routes" : "Save route"}
         onPress={() => {
-          repo.put({ ...s, star: s.star ? 0 : 1 });
+          saveWorkout({ ...s, star: s.star ? 0 : 1 });
           bump();
         }}
       />
@@ -121,13 +122,13 @@ export default function Details() {
       />
       {!groups.length && <T muted>{points.length
         ? "This route is inside the hidden endpoint zones. To export it, change Location privacy in Profile."
-        : "No GPS points were recorded for this activity. A GPX route is unavailable."}</T>}
+        : "This device has no GPS route for this workout. GPX export is unavailable."}</T>}
       {!!error && <T>{error}</T>}
       <B
         title="Delete activity"
         onPress={() =>
           confirmRemove("Delete this activity and its GPS history?", () => {
-            repo.remove(s.id);
+            deleteWorkout(s.id);
             router.navigate("/activities");
           })
         }

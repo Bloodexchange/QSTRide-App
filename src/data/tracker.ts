@@ -36,7 +36,7 @@ async function permission() {
 }
 export async function start(sport: Sport) {
   const background = await permission();
-  if (active()) throw Error("Open your unfinished activity first.");
+  if (repo.activeAny()) throw Error("Open your unfinished activity first.");
   const now = Date.now(),
     s: Session = {
       id:
@@ -100,9 +100,9 @@ export async function discard() {
   const s = active();
   if (s) repo.remove(s.id);
 }
-export function save() {
+export function save(commit: (session: Session) => void = repo.put) {
   const s = active();
-  if (s?.state === "finished") repo.put({ ...s, state: "saved" });
+  if (s?.state === "finished") commit({ ...s, state: "saved" });
 }
 export async function recover() {
   if (watch || backgroundListening) return;

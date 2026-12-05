@@ -1,7 +1,7 @@
 import React from "react";
 import { useFocusEffect } from "expo-router";
 import { repo } from "./db";
-import { metrics } from "../domain/model";
+import { useWorkoutSync, workoutSummary } from "./workoutSync";
 export function useRefresh(timed = false) {
   const [revision, bump] = React.useReducer((n) => n + 1, 0);
   useFocusEffect(
@@ -13,22 +13,23 @@ export function useRefresh(timed = false) {
       }
     }, [timed]),
   );
-  return { revision, bump };
+  return { revision: revision + useWorkoutSync((state) => state.revision), bump };
 }
-const summaries = new Map<string,Omit<ReturnType<typeof metrics>, 'speeds'>>();
+const summaries = new Map<string, { cloud?: string; routeEnd?: number; stats: ReturnType<typeof workoutSummary> }>();
 
 export function history() {
-  return repo
-    .sessions()
-    .filter((s) => s.state === "saved")
-    .map((s) => {
-      let stats = summaries.get(s.id);
-      if (!stats) {
-        const { speeds, ...summary } = metrics(repo.fixes(s.id));
-        summaries.set(s.id, summary);
-        stats = summary;
+  return repo.sessions()
+    .filter((session) => session.state === "saved")
+    .map((session) => {
+      const key = repo.owner() + "/" + session.id;
+      const cloud = repo.cloudGet("summary." + session.id);
+      const routeEnd = repo.latest(session.id)?.t;
+      let cached = summaries.get(key);
+      if (!cached || cached.cloud !== cloud || cached.routeEnd !== routeEnd) {
+        cached = { cloud, routeEnd, stats: workoutSummary(session.id) };
+        summaries.set(key, cached);
       }
-      return { ...s, stats };
+      return { ...session, stats: cached.stats };
     });
 }
 export function distance(m: number, imperial: boolean) {

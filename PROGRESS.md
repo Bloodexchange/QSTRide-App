@@ -1,5 +1,7 @@
 # Progress
 
+- 2026-12-05: Added Better Auth username/password and Google OAuth, account-scoped workout sync, optional private GPS backup, and opt-in distance rankings for Tashkent day, week, month and year. Playwright checked account creation, sign-out, sign-in, recording simulated fixes, sync, restore and all four ranking tabs at 320 and 390 px widths. TypeScript, eight tests and the Expo Android bundle export passed. Server-side Google URL generation passed with test credentials. Real Google sign-in needs project OAuth credentials. The native flow has not been verified on a device.
+
 - 2026-12-01: Created a new public GitHub repository at https://github.com/Bloodexchange/QSTRide. Verified it is public, populated and uses main as its default branch. The source history excludes test routes, APKs and signing keys.
 
 - 2026-12-01: Incremental Android release rebuilt successfully, with 737 cached tasks and 23 executed. Verified the updated development signature, installed over the first APK, and launched Record on the Samsung. The Done button is fully above the system navigation bar and tapping it closed the statistics sheet.

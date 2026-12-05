@@ -11,14 +11,18 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { create } from "zustand";
-export const usePrefs = create(() => ({
+const defaults = {
   light: false,
   name: "Athlete",
   imperial: false,
   privateEnds: true,
   sport: "Cycling",
   goal: 25000,
-}));
+};
+export const usePrefs = create(() => ({ ...defaults }));
+export function resetPrefs(saved?: string) {
+  usePrefs.setState({ ...defaults, ...(saved ? JSON.parse(saved) : {}) }, true);
+}
 export function usePalette() {
   const light = usePrefs((x) => x.light);
   return light

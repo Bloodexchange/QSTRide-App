@@ -9,3 +9,4 @@ export const Compass: LucideIcon = require('../../node_modules/lucide-react-nati
 export const CircleDot: LucideIcon = require('../../node_modules/lucide-react-native/dist/esm/icons/circle-dot.js').default;
 export const List: LucideIcon = require('../../node_modules/lucide-react-native/dist/esm/icons/list.js').default;
 export const UserRound: LucideIcon = require('../../node_modules/lucide-react-native/dist/esm/icons/user-round.js').default;
+export const Trophy: LucideIcon = require('../../node_modules/lucide-react-native/dist/esm/icons/trophy.js').default;
