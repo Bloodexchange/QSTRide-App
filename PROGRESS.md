@@ -1,5 +1,7 @@
 # Progress
 
+- 2026-12-05: Published QSTRide 0.2.0 in the new public GitHub repository https://github.com/Bloodexchange/QSTRide-App. Gradle assembled an ARM64 APK for `app.qstride.mobile` with version code 2. Verified its embedded bundle and APK v2 signature against the previous APK certificate. GitHub reports SHA-256 `cb424001caf403a9d2198bd92ff20cbeb6213b2cd1dc775b8df2364fc702f6ab`, matching the local file. The release APK was not installed on a device and was built without a shared account API URL.
+
 - 2026-12-05: Added Better Auth username/password and Google OAuth, account-scoped workout sync, optional private GPS backup, and opt-in distance rankings for Tashkent day, week, month and year. Playwright checked account creation, sign-out, sign-in, recording simulated fixes, sync, restore and all four ranking tabs at 320 and 390 px widths. TypeScript, eight tests and the Expo Android bundle export passed. Server-side Google URL generation passed with test credentials. Real Google sign-in needs project OAuth credentials. The native flow has not been verified on a device.
 
 - 2026-12-01: Created a new public GitHub repository at https://github.com/Bloodexchange/QSTRide. Verified it is public, populated and uses main as its default branch. The source history excludes test routes, APKs and signing keys.
