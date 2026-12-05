@@ -2,6 +2,8 @@
 
 - 2026-12-06: QSTRide 0.5.0 centres Record in the tab bar. Chat has accessible message history, reply typing indicators, read receipts, inline voice playback with waveforms, and video covers. Tab, inbox, message and scroll feedback respect the system motion preference. TypeScript and eight API/domain tests passed, including receipt access rules, voice metadata and existing media uploads.
 
+- 2026-12-06: Playwright verified 320 px and 390 px screens with two isolated accounts. Tested centred Record, accessible chat history, jump to the latest message, delivered and read states, typing start and stop, composer position with a simulated 280 px keyboard, recording and inline playback of a voice note, and video cover and playback. The final run reported no page exceptions.
+
 - 2026-12-05: QSTRide 0.4.0 moves rider search to Home and adds Inbox next to Ranks with Chats, Notifications and News. The chat composer adjusts to the keyboard and keeps the draft. Accepted chats support voice recording, short video attachments and private playback. API tests passed for both media formats, permission before acceptance, third-party access, block, upload retry and notification deduplication. Playwright with a synthetic microphone and clip checked search, 280 px visual viewport insets, notifications, news, and sending and playing both media types across separate accounts.
 
 - 2026-12-05: Reproduced `Network request failed` on the connected Samsung with 0.2.0. The GitHub APK had no native account server URL. Android build checks now require a responding HTTPS account API or the explicit USB verification settings. The API test also verifies Better Auth registration with the Expo native request headers.
