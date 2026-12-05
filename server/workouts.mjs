@@ -2,6 +2,7 @@ import { z } from "zod";
 import { accept, metrics, maxSpeed } from "../src/domain/model.ts";
 import { aliasPattern } from "../src/domain/account.ts";
 import { periodBounds, periods } from "../src/domain/leaderboard.ts";
+import { requireAccount } from "./session.mjs";
 
 const timestamp = z.number().int().nonnegative().max(8.64e15);
 const nonnegative = z.number().finite().nonnegative();
@@ -13,6 +14,15 @@ const routePoint = z.object({
   acc: nonnegative,
   seg: z.number().int().nonnegative(),
 });
+const routePoints = z.array(routePoint).max(250000);
+const validRoute = (route, session) => route.every((point, i) =>
+  point.t >= session.start && point.t <= session.end && point.seg <= session.seg &&
+  accept(point, route[i - 1], session.sport));
+
+export function readWorkoutRoute(input, session) {
+  const route = routePoints.safeParse(input);
+  return route.success && validRoute(route.data, session) ? route.data : null;
+}
 const workout = z.object({
   session: z.object({
     id: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
@@ -34,10 +44,10 @@ const workout = z.object({
     speed: nonnegative,
     avg: nonnegative,
   }),
-  route: z.array(routePoint).max(250000).optional(),
+  route: routePoints.optional(),
 });
 
-export function mountWorkouts(app, db, auth) {
+export function mountWorkouts(app, db, auth, workoutSaved) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS workouts (
       owner TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
@@ -88,14 +98,7 @@ export function mountWorkouts(app, db, auth) {
     )
     ORDER BY rank, alias COLLATE NOCASE, owner LIMIT 50
   `);
-  async function account(req, res, next) {
-    const session = await auth.api.getSession({ headers: new Headers(req.headers) });
-    if (!session) return res.status(401).json({ error: "Sign in again to sync." });
-    if (req.get("x-qstride-user") !== session.user.id)
-      return res.status(409).json({ error: "Account changed. Open Profile to reconnect." });
-    res.locals.account = session.user;
-    next();
-  }
+  const account = requireAccount(auth);
 
   app.get("/api/workouts", account, (_req, res) => {
     res.json(list.all(res.locals.account.id).map(({ workout, hasRoute }) => ({
@@ -120,10 +123,7 @@ export function mountWorkouts(app, db, auth) {
       duration < 0 || session.elapsed > duration + 1000 ||
       session.end > Date.now() + 60_000 || summary.moving > duration / 1000 + 1 ||
       summary.distance > (duration / 1000 + 1) * limit ||
-      (route && route.some((point, i) =>
-        point.t < session.start || point.t > session.end || point.seg > session.seg ||
-        !accept(point, route[i - 1], session.sport)
-      ))
+      (route && !validRoute(route, session))
     ) return res.status(400).json({ error: "Invalid workout time or distance." });
 
     let savedSummary = summary;
@@ -131,8 +131,10 @@ export function mountWorkouts(app, db, auth) {
       const { speeds, ...measured } = metrics(route);
       savedSummary = measured;
     }
-    put.run(res.locals.account.id, session.id, session.end, savedSummary.distance,
-      JSON.stringify({ session, summary: savedSummary }), route?.length ? JSON.stringify(route) : null, res.locals.account.id, session.id);
+    const owner = res.locals.account.id;
+    const result = put.run(owner, session.id, session.end, savedSummary.distance,
+      JSON.stringify({ session, summary: savedSummary }), route?.length ? JSON.stringify(route) : null, owner, session.id);
+    if (result.changes) workoutSaved(owner);
     res.sendStatus(204);
   });
 

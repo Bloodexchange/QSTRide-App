@@ -1,6 +1,7 @@
 node_modules/
 public/maplibre/
 QSTRide-*.apk
+QSTRide-*.apk.partial
 .expo/
 dist/
 android/
@@ -11,3 +12,4 @@ ios/
 .env*
 
 .qstride-data/
+google-services.json

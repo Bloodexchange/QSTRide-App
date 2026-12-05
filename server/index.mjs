@@ -11,6 +11,7 @@ import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { accountEmail, loginPattern } from "../src/domain/account.ts";
 import { mountWorkouts } from "./workouts.mjs";
+import { mountSocial } from "./social.mjs";
 
 const port = Number(process.env.PORT || 8787);
 const baseURL = process.env.BETTER_AUTH_URL || `http://localhost:${port}`;
@@ -80,26 +81,28 @@ app.use("/api", (req, res, next) => {
     res.vary("Origin");
     res.set("Access-Control-Allow-Origin", origin);
     res.set("Access-Control-Allow-Credentials", "true");
-    res.set("Access-Control-Allow-Headers", "content-type, x-qstride-user, x-requested-with, x-better-auth-redirect");
+    res.set("Access-Control-Allow-Headers", "content-type, x-qstride-user, x-qstride-voice, x-requested-with, x-better-auth-redirect");
     res.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
   }
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
-app.get("/api/config", (_req, res) => res.json({ google: Boolean(google) }));
+app.get("/api/config", (_req, res) => res.json({ google: Boolean(google), push: process.env.QSTRIDE_EXPO_PUSH === "1" }));
 app.all("/api/auth/{*path}", toNodeHandler(auth));
 app.use("/api", express.json({ limit: "32mb" }));
-mountWorkouts(app, db, auth);
+mountWorkouts(app, db, auth, (owner) => social.recordMedals(owner));
+const social = mountSocial(app, db, auth);
 app.use("/api", (_req, res) => res.sendStatus(404));
 const webDir = process.env.QSTRIDE_WEB_DIR && resolve(process.env.QSTRIDE_WEB_DIR);
 if (webDir) {
   app.use(express.static(webDir));
-  app.get("/{*path}", (_req, res) => res.sendFile(resolve(webDir, "index.html")));
+  app.get("/{*path}", (_req, res) => res.sendFile("index.html", { root: webDir }));
 }
-app.use((error, _req, res, _next) => {
-  const status = error.status === 413 || error.status === 400 ? error.status : 500;
+app.use((error, req, res, _next) => {
+  const status = [400,413,415].includes(error.status) ? error.status : 500;
   if (status === 500) console.error(error);
-  res.status(status).json({ error: status === 413 ? "Workout is too large to back up." : "Could not complete the request." });
+  const limit = req.path.includes("/media/") ? "Recordings must be under 12 MB." : "Workout is too large to back up.";
+  res.status(status).json({ error: status === 413 ? limit : "Could not complete the request." });
 });
 app.listen(port, process.env.QSTRIDE_HOST || "127.0.0.1", () => {
   console.log(`QSTRide API listening on ${baseURL}. Google ${google ? "configured" : "unconfigured"}.`);

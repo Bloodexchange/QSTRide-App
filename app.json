@@ -2,15 +2,17 @@
   "expo": {
     "name": "QSTRide",
     "slug": "qstride",
-    "version": "0.2.0",
+    "version": "0.5.0",
     "scheme": "qstride",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "android": {
       "package": "app.qstride.mobile",
-      "versionCode": 2,
+      "versionCode": 5,
       "allowBackup": false,
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "permissions": ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"],
+      "softwareKeyboardLayoutMode": "resize"
     },
     "ios": {
       "bundleIdentifier": "app.qstride.mobile",
@@ -21,6 +23,17 @@
       "expo-router",
       "expo-sqlite",
       "expo-secure-store",
+      "expo-notifications",
+      ["expo-image-picker", {
+        "cameraPermission": "Allow QSTRide to record a video message in a chat.",
+        "microphonePermission": "Allow QSTRide to record sound for messages."
+      }],
+      ["expo-audio", {
+        "microphonePermission": "Allow QSTRide to record a voice message in a chat.",
+        "enableBackgroundRecording": false,
+        "enableBackgroundPlayback": false
+      }],
+      "expo-video",
       "@maplibre/maplibre-react-native",
       [
         "expo-location",

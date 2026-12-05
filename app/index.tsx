@@ -21,6 +21,7 @@ import { WeeklyChart } from "../src/components/Chart";
 import { history, useRefresh, distance, elevation } from "../src/data/hooks";
 import { seconds, clock } from "../src/domain/model";
 import { active } from "../src/data/tracker";
+import { RiderSearch } from "../src/components/RiderSearch";
 export default function Home() {
   useRefresh();
   const p = usePrefs(),
@@ -44,6 +45,7 @@ export default function Home() {
       router.push({ pathname: "/record", params: { sport: s } });
   return (
     <Page>
+      <RiderSearch />
       <View style={{ ...row, justifyContent: "space-between" }}>
         <View style={row}>
           <Image

@@ -6,7 +6,7 @@ import { AccountField } from "../src/components/AccountField";
 import { Page, Card, T, B, usePalette } from "../src/components/ui";
 import { accountEmail, loginPattern } from "../src/domain/account";
 import { useAccount } from "../src/data/AccountProvider";
-import { api, authClient } from "../src/data/accountClient";
+import { accountServerConfigured, api, authClient, missingAccountServer } from "../src/data/accountClient";
 import { repo } from "../src/data/db";
 
 function GoogleMark() {
@@ -40,19 +40,20 @@ export default function AccountScreen() {
   }, []);
 
   async function submit(kind: "password" | "google") {
-    if (working) return;
+    if (working || !accountServerConfigured) return;
     setError("");
     if (repo.active()) {
       setError("Save or discard your current workout before changing accounts.");
       return;
     }
     const username = login.trim();
-    if (kind === "password" && (!loginPattern.test(username) || password.length < (creating ? 8 : 1))) {
-      setError(creating ? "Use a valid username and a password with at least 8 characters." : "Enter your username and password.");
+    if (kind === "password" && (!loginPattern.test(username) || password.length < (creating ? 8 : 1) || password.length > 128)) {
+      setError(creating ? "Use a valid username and a password with 8 to 128 characters." : "Enter your username and password.");
       return;
     }
     setWorking(true);
     try {
+      await api("config").catch(() => { throw Error("The QSTRide server is unreachable. Check your internet connection and try again."); });
       if (kind === "google") {
         const callback = Platform.OS === "web" ? window.location.origin : "";
         const result = await authClient.signIn.social({ provider: "google", callbackURL: callback + "/profile",
@@ -134,8 +135,8 @@ export default function AccountScreen() {
             <AccountField key={String(creating)} label="Password" value={password} onChange={setPassword}
               password creating={creating} disabled={working} onSubmit={() => void submit("password")} />
             {creating && <T muted size={13}>Username: 3–24 letters (A–Z), numbers, dots or underscores. Password: at least 8 characters.</T>}
-            {!!error && <View accessibilityRole="alert"><T size={14}>{error}</T></View>}
-            <B title={working ? "Please wait…" : creating ? "Create account" : "Sign in"} active disabled={working}
+            {(!accountServerConfigured || !!error) && <View accessibilityRole="alert"><T size={14}>{accountServerConfigured ? error : missingAccountServer}</T></View>}
+            <B title={working ? "Please wait…" : creating ? "Create account" : "Sign in"} active disabled={working || !accountServerConfigured}
               onPress={() => void submit("password")} />
             <B title={creating ? "I already have an account" : "Create an account"} disabled={working}
               onPress={() => { setCreating(!creating); setPassword(""); setError(""); }} />

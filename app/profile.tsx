@@ -8,8 +8,15 @@ import { history, distance, elevation, useRefresh } from "../src/data/hooks";
 import { share } from "../src/data/share";
 import { sections, seconds, clock } from "../src/domain/model";
 import { AccountCard } from "../src/components/AccountCard";
+import { ProfileHeader } from "../src/components/Social";
+import { useAccount } from "../src/data/AccountProvider";
+import { useResource } from "../src/data/socialClient";
+import type { SocialProfile } from "../src/domain/social";
+import { router } from "expo-router";
 export default function Profile() {
   useRefresh();
+  const owner = useAccount().user?.id ?? "";
+  const { data: social } = useResource<SocialProfile>("social/me", owner);
   const pref = usePrefs(),
     [name, setName] = useState(pref.name),
     [goal, setGoal] = useState(String(pref.goal / 1000)),
@@ -26,7 +33,11 @@ export default function Profile() {
         Profile
       </T>
       <AccountCard />
-      <Card>
+      {social ? <>
+        <ProfileHeader person={social} />
+        <B title="View my shared workouts" onPress={() => router.push({ pathname: "/person", params: { id: owner } })} />
+        <B title="Edit community profile" onPress={() => router.push("/edit-community")} />
+      </> : <Card>
         <View
           style={{
             width: 64,
@@ -52,7 +63,7 @@ export default function Profile() {
           )}{" "}
           {pref.imperial ? "mi" : "km"}
         </T>
-      </Card>
+      </Card>}
       <Card>
         <T bold>Lifetime activity</T>
         <T>{distance(all.reduce((total,s)=>total+s.stats.distance,0),pref.imperial)} {pref.imperial?'mi':'km'} recorded</T>

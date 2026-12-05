@@ -3,7 +3,6 @@ import {
   Text,
   View,
   Pressable,
-  ScrollView,
   StyleSheet,
   Platform,
   TextStyle,
@@ -11,6 +10,11 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { create } from "zustand";
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion,
+  useSharedValue, withTiming } from "react-native-reanimated";
+import { motionEaseOut } from "./motion";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const defaults = {
   light: false,
   name: "Athlete",
@@ -78,13 +82,29 @@ export function T({
 }
 export function Page({ children }: { children: React.ReactNode }) {
   const c = usePalette();
+  const light = usePrefs((x) => x.light);
+  const reduced = useReducedMotion();
+  const scroll = useSharedValue(0);
+  const extent = useSharedValue(0);
+  const viewport = useSharedValue(0);
+  const trackScroll = useAnimatedScrollHandler((event) => { scroll.value = event.contentOffset.y; });
+  const progress = useAnimatedStyle(() => {
+    const distance = extent.value - viewport.value;
+    return { opacity: distance > 0 ? 0.7 : 0,
+      transform: [{ scaleX: distance > 0 ? Math.min(1,Math.max(0,scroll.value / distance)) : 0 }] };
+  });
   return (
     <SafeAreaView
       edges={["top", "left", "right"]}
       style={{ flex: 1, backgroundColor: c.bg }}
     >
-      <StatusBar style={usePrefs((x) => x.light) ? "dark" : "light"} />
-      <ScrollView
+      <StatusBar style={light ? "dark" : "light"} />
+      <View style={{ flex: 1 }}>
+      <Animated.ScrollView
+        onScroll={reduced ? undefined : trackScroll}
+        scrollEventThrottle={16}
+        onLayout={(event) => { viewport.value = event.nativeEvent.layout.height; }}
+        onContentSizeChange={(_,height) => { extent.value = height; }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           width: "100%",
@@ -96,7 +116,12 @@ export function Page({ children }: { children: React.ReactNode }) {
         }}
       >
         {children}
-      </ScrollView>
+      </Animated.ScrollView>
+      {!reduced && <Animated.View pointerEvents="none" style={[{
+        position: "absolute", top: 0, left: 0, width: "100%", height: 2,
+        transformOrigin: "left center", backgroundColor: c.accent,
+      },progress]} />}
+      </View>
     </SafeAreaView>
   );
 }
@@ -128,15 +153,21 @@ export function B({
   selected?: boolean;
 }) {
   const c = usePalette();
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(1);
+  const press = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled, ...(selected === undefined ? {} : { selected }) }}
       {...(Platform.OS === "web" && selected !== undefined ? { "aria-pressed": selected } : {})}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => ({
+      onPressIn={() => { if (!reduced) scale.value = withTiming(0.97,{ duration: 100, easing: motionEaseOut }); }}
+      onPressOut={() => { if (!reduced) scale.value = withTiming(1,{ duration: 150, easing: motionEaseOut }); }}
+      style={[
+        {
         minHeight: 48,
         borderWidth: 1,
         borderColor: active ? "#C5FF38" : c.line,
@@ -145,13 +176,14 @@ export function B({
         paddingHorizontal: 15,
         alignItems: "center",
         justifyContent: "center",
-        opacity: disabled ? 0.45 : pressed ? 0.72 : 1,
-      })}
+        opacity: disabled ? 0.45 : 1,
+        },press,
+      ]}
     >
       <T bold size={14} style={{ color: active ? "#101308" : c.ink }}>
         {selected ? "✓ " : ""}{title}
       </T>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 export const row = {

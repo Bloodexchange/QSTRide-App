@@ -8,8 +8,9 @@ import {
   List,
   UserRound,
   Trophy,
+  MessageCircle,
 } from "../src/components/icons";
-import { View, Image, useWindowDimensions } from "react-native";
+import { Easing, View, Image, useWindowDimensions } from "react-native";
 import Animated, {
   FadeIn,
   useReducedMotion,
@@ -18,6 +19,7 @@ import { repo } from "../src/data/db";
 import { recover } from "../src/data/tracker";
 import { T, B, usePalette, usePrefs } from "../src/components/ui";
 import { AccountProvider, useAccount } from "../src/data/AccountProvider";
+import { useCommunityEvents, useInbox } from "../src/data/communityEvents";
 export default function Layout() {
   return <AccountProvider><AppTabs /></AccountProvider>;
 }
@@ -28,6 +30,8 @@ function AppTabs() {
   const [ready, setReady] = React.useState(false),
     [error, setError] = React.useState(""),
     reduced = useReducedMotion();
+  useCommunityEvents(ready ? user?.id ?? "" : "");
+  const unread = useInbox((state) => state.owner === user?.id ? state.inbox?.unread : 0);
   async function load() {
     try {
       setError("");
@@ -68,31 +72,44 @@ function AppTabs() {
       <Tabs
         screenOptions={{
           headerShown: false,
-          animation: reduced ? "none" : "fade",
+          animation: "fade",
+          transitionSpec: { animation: "timing", config: {
+            duration: reduced ? 100 : 200, easing: Easing.bezier(0.23,1,0.32,1),
+          } },
+          sceneStyleInterpolator: ({ current }) => ({
+            sceneStyle: {
+              opacity: current.progress.interpolate({ inputRange: [-1,0,1], outputRange: [0,1,0] }),
+              transform: [{ translateX: current.progress.interpolate({
+                inputRange: [-1,0,1], outputRange: reduced ? [0,0,0] : [-12,0,12],
+              }) }],
+            },
+          }),
           tabBarActiveTintColor: c.ink,
           tabBarInactiveTintColor: c.muted,
+          tabBarHideOnKeyboard: true,
           tabBarStyle: { minHeight: 60, paddingVertical: 4, backgroundColor: c.bg, borderTopColor: c.line },
-          tabBarLabelStyle: { fontWeight: "700" },
+          tabBarLabelStyle: { fontWeight: "700", fontSize: compact ? 9 : 10 },
         }}
       >
-        {(["index", "explore", "record", "activities", "leaderboard", "profile"] as const).map(
+        {(["index", "explore", "activities", "record", "leaderboard", "community", "profile"] as const).map(
           (name, i) => {
-            const Icon = [House, Compass, CircleDot, List, Trophy, UserRound][i];
+            const Icon = [House, Compass, List, CircleDot, Trophy, MessageCircle, UserRound][i];
             return (
               <Tabs.Screen
                 key={name}
                 name={name}
                 options={{
-                  title: ["Home", "Explore", "Record", compact ? "Log" : "Activities", "Ranks", "Profile"][
+                  title: ["Home", "Explore", compact ? "Log" : "Activities", "Record", "Ranks", "Inbox", "Profile"][
                     i
                   ],
+                  tabBarBadge: name === "community" && unread ? Math.min(unread,99) : undefined,
                   tabBarIcon: ({ color }) =>
-                    i === 2 ? (
+                    name === "record" ? (
                       <View
                         style={{
                           backgroundColor: "#C5FF38",
-                          paddingHorizontal: 12,
-                          borderRadius: 14,
+                          width: compact ? 35 : 40, height: 28, alignItems: "center", justifyContent: "center",
+                          borderRadius: 12,
                         }}
                       >
                         <Icon size={24} color="#101308" />
@@ -107,6 +124,9 @@ function AppTabs() {
         )}
         <Tabs.Screen name="account" options={{ href: null }} />
         <Tabs.Screen name="details" options={{ href: null }} />
+        <Tabs.Screen name="chat" options={{ href: null, tabBarStyle: { display: "none" } }} />
+        {(["person", "people", "edit-community", "shared-route"] as const).map((name) =>
+          <Tabs.Screen key={name} name={name} options={{ href: null }} />)}
       </Tabs>
     </GestureHandlerRootView>
   );

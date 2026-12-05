@@ -9,6 +9,7 @@ import { repo } from "../src/data/db";
 import { share } from "../src/data/share";
 import { useRefresh, distance, velocity, elevation } from "../src/data/hooks";
 import { gpx, sections, seconds, clock } from "../src/domain/model";
+import { ShareWorkout } from "../src/components/ShareWorkout";
 export default function Details() {
   const { id } = useLocalSearchParams<{ id: string }>(),
     { bump } = useRefresh(),
@@ -123,6 +124,7 @@ export default function Details() {
       {!groups.length && <T muted>{points.length
         ? "This route is inside the hidden endpoint zones. To export it, change Location privacy in Profile."
         : "This device has no GPS route for this workout. GPX export is unavailable."}</T>}
+      <ShareWorkout id={s.id} />
       {!!error && <T>{error}</T>}
       <B
         title="Delete activity"

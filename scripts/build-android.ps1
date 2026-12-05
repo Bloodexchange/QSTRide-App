@@ -6,6 +6,19 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
+$qstrideApi = $env:EXPO_PUBLIC_QSTRIDE_API_URL
+if ($env:QSTRIDE_ANDROID_USB -eq '1') {
+    if ($qstrideApi -ne 'http://127.0.0.1:8787') {
+        throw 'Set EXPO_PUBLIC_QSTRIDE_API_URL=http://127.0.0.1:8787 for a USB test build.'
+    }
+} elseif ($qstrideApi -notmatch '^https://[^/]+/?$') {
+    throw 'Set EXPO_PUBLIC_QSTRIDE_API_URL to the shared HTTPS QSTRide server before building the APK.'
+} else {
+    $qstrideConfig = Invoke-RestMethod -Uri ($qstrideApi.TrimEnd('/') + '/api/config') -TimeoutSec 15
+    if ($qstrideConfig.google -isnot [bool] -or $qstrideConfig.push -isnot [bool]) {
+        throw 'The shared HTTPS server did not return the QSTRide account configuration.'
+    }
+}
 if (-not $env:JAVA_HOME -or -not (Test-Path -LiteralPath "$env:JAVA_HOME/bin/java.exe")) {
     throw 'Set JAVA_HOME to a JDK 17 installation.'
 }
@@ -25,10 +38,8 @@ try {
     }
     $env:NODE_ENV = 'production'
     $env:JAVA_TOOL_OPTIONS = "$previousJavaOptions -Dfile.encoding=UTF-8".Trim()
-    if (-not (Test-Path -LiteralPath 'android/gradlew.bat')) {
-        & npx.cmd expo prebuild --platform android --no-install
-        if ($LASTEXITCODE -ne 0) { throw 'Android prebuild failed.' }
-    }
+    & npx.cmd expo prebuild --platform android --no-install
+    if ($LASTEXITCODE -ne 0) { throw 'Android prebuild failed.' }
     # Refresh Gradle's generated paths after a project move or an encoding change.
     $autolinking = 'android/build/generated/autolinking/autolinking.json'
     if (Test-Path -LiteralPath $autolinking) {

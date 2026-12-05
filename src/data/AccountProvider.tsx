@@ -1,10 +1,11 @@
 import React from "react";
 import { ActivityIndicator, AppState, Platform, View } from "react-native";
 import type { AccountUser } from "../domain/account";
-import { authClient, savedAccount, storeAccount } from "./accountClient";
+import { accountServerConfigured, authClient, missingAccountServer, savedAccount, storeAccount } from "./accountClient";
 import { repo } from "./db";
 import { useWorkoutSync, syncWorkouts } from "./workoutSync";
 import { resetPrefs } from "../components/ui";
+import { disconnectNotifications } from "./notifications";
 
 type Account = {
   user: AccountUser | null;
@@ -34,6 +35,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refresh = React.useCallback(async () => {
+    if (!accountServerConfigured) throw Error(missingAccountServer);
     const version = ++request.current;
     const result = await authClient.getSession({
       fetchOptions: { cache: "no-store", timeout: 4500 },
@@ -97,6 +99,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
 
   async function signOut() {
     if (repo.active()) throw Error("Save or discard your current workout before signing out.");
+    const owner = repo.owner();
+    if (owner) await disconnectNotifications(owner);
     const result = await authClient.signOut();
     if (result.error) throw Error("Sign-out failed. Check your connection and try again.");
     ++request.current;
