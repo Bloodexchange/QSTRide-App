@@ -1,5 +1,9 @@
 # Progress
 
+- 2026-12-06: QSTRide 0.5.1 animates the shared page sections and chat panels on every navigation focus. Page sections use short staggered entrances, a viewport-driven scroll reveal, and a scroll progress bar. Tab icons and shared buttons animate selection, and the reduced-motion mode leaves only a short fade on the page. Browser frame sampling verified movement and settling on all seven primary tabs and chat, scroll reveal and progress on Home, and the reduced-motion fade without translation. Account and workout details received browser smoke checks. TypeScript and all eight tests passed.
+
+- 2026-12-06: Built and verified QSTRide 0.5.1 ARM64 USB APK (version code 6), SHA-256 `1bbc8d734f52a4bbb4884548e907d7fa3b7f95e24c10e0ce92dc7e4ade33223e`. Verified the previous signing certificate and the new motion code in the Android bundle. The test build omitted Android release lint. Physical device and iOS motion remain unverified; verification was requested in the browser.
+
 - 2026-12-06: QSTRide 0.5.0 centres Record in the tab bar. Chat has accessible message history, reply typing indicators, read receipts, inline voice playback with waveforms, and video covers. Tab, inbox, message and scroll feedback respect the system motion preference. TypeScript and eight API/domain tests passed, including receipt access rules, voice metadata and existing media uploads.
 
 - 2026-12-06: Playwright verified 320 px and 390 px screens with two isolated accounts. Tested centred Record, accessible chat history, jump to the latest message, delivered and read states, typing start and stop, composer position with a simulated 280 px keyboard, recording and inline playback of a voice note, and video cover and playback. The final run reported no page exceptions.
