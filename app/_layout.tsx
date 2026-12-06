@@ -9,10 +9,12 @@ import {
   UserRound,
   Trophy,
   MessageCircle,
+  type LucideIcon,
 } from "../src/components/icons";
-import { Easing, View, Image, useWindowDimensions } from "react-native";
+import { View, Image, useWindowDimensions } from "react-native";
 import Animated, {
   FadeIn,
+  useAnimatedStyle,
   useReducedMotion,
 } from "react-native-reanimated";
 import { repo } from "../src/data/db";
@@ -20,6 +22,7 @@ import { recover } from "../src/data/tracker";
 import { T, B, usePalette, usePrefs } from "../src/components/ui";
 import { AccountProvider, useAccount } from "../src/data/AccountProvider";
 import { useCommunityEvents, useInbox } from "../src/data/communityEvents";
+import { useSelectionMotion } from "../src/components/ScreenMotion";
 export default function Layout() {
   return <AccountProvider><AppTabs /></AccountProvider>;
 }
@@ -72,18 +75,8 @@ function AppTabs() {
       <Tabs
         screenOptions={{
           headerShown: false,
-          animation: "fade",
-          transitionSpec: { animation: "timing", config: {
-            duration: reduced ? 100 : 200, easing: Easing.bezier(0.23,1,0.32,1),
-          } },
-          sceneStyleInterpolator: ({ current }) => ({
-            sceneStyle: {
-              opacity: current.progress.interpolate({ inputRange: [-1,0,1], outputRange: [0,1,0] }),
-              transform: [{ translateX: current.progress.interpolate({
-                inputRange: [-1,0,1], outputRange: reduced ? [0,0,0] : [-12,0,12],
-              }) }],
-            },
-          }),
+          animation: "none",
+          sceneStyle: { backgroundColor: c.bg },
           tabBarActiveTintColor: c.ink,
           tabBarInactiveTintColor: c.muted,
           tabBarHideOnKeyboard: true,
@@ -103,20 +96,8 @@ function AppTabs() {
                     i
                   ],
                   tabBarBadge: name === "community" && unread ? Math.min(unread,99) : undefined,
-                  tabBarIcon: ({ color }) =>
-                    name === "record" ? (
-                      <View
-                        style={{
-                          backgroundColor: "#C5FF38",
-                          width: compact ? 35 : 40, height: 28, alignItems: "center", justifyContent: "center",
-                          borderRadius: 12,
-                        }}
-                      >
-                        <Icon size={24} color="#101308" />
-                      </View>
-                    ) : (
-                      <Icon size={22} color={color} />
-                    ),
+                  tabBarIcon: ({ color,focused }) =>
+                    <TabIcon Icon={Icon} color={color} selected={focused} compact={compact} record={name === "record"} />,
                 }}
               />
             );
@@ -130,4 +111,29 @@ function AppTabs() {
       </Tabs>
     </GestureHandlerRootView>
   );
+}
+
+function TabIcon({ Icon,color,selected,record,compact }: {
+  Icon: LucideIcon; color: string; selected: boolean; record: boolean; compact: boolean;
+}) {
+  const c = usePalette();
+  const progress = useSelectionMotion(selected);
+  const ink = record ? "#101308" : selected ? c.accent : color;
+  const highlight = useAnimatedStyle(() => ({
+    opacity: progress.value * (record ? 0.9 : 0.22),
+    transform: [{ scaleX: 0.72 + progress.value * 0.28 }],
+  }),[record]);
+  const lift = useAnimatedStyle(() => ({
+    transform: [{ translateY: -2 * progress.value },{ scale: 1 + progress.value * 0.12 }],
+  }));
+  return <View style={{
+    width: compact ? 34 : 40, height: 29, alignItems: "center", justifyContent: "center",
+    borderRadius: 13, backgroundColor: record ? "#C5FF38" : "transparent",
+  }}>
+    <Animated.View pointerEvents="none" style={[{
+      position: "absolute", top: 0, bottom: 0, left: 0, right: 0, borderRadius: 13,
+      backgroundColor: record ? "#E1FF8A" : c.accent,
+    },highlight]} />
+    <Animated.View style={lift}><Icon size={record ? 23 : 21} color={ink} /></Animated.View>
+  </View>;
 }

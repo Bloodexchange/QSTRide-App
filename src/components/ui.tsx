@@ -10,9 +10,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { create } from "zustand";
-import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion,
+import Animated, { interpolateColor, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion,
   useSharedValue, withTiming } from "react-native-reanimated";
 import { motionEaseOut } from "./motion";
+import { PageSection, useScreenMotion, useSelectionMotion } from "./ScreenMotion";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const defaults = {
@@ -83,14 +84,14 @@ export function T({
 export function Page({ children }: { children: React.ReactNode }) {
   const c = usePalette();
   const light = usePrefs((x) => x.light);
-  const reduced = useReducedMotion();
+  const { timeline,reduced } = useScreenMotion();
   const scroll = useSharedValue(0);
   const extent = useSharedValue(0);
   const viewport = useSharedValue(0);
   const trackScroll = useAnimatedScrollHandler((event) => { scroll.value = event.contentOffset.y; });
   const progress = useAnimatedStyle(() => {
     const distance = extent.value - viewport.value;
-    return { opacity: distance > 0 ? 0.7 : 0,
+    return { opacity: distance > 0 ? 0.85 : 0,
       transform: [{ scaleX: distance > 0 ? Math.min(1,Math.max(0,scroll.value / distance)) : 0 }] };
   });
   return (
@@ -100,7 +101,7 @@ export function Page({ children }: { children: React.ReactNode }) {
     >
       <StatusBar style={light ? "dark" : "light"} />
       <View style={{ flex: 1 }}>
-      <Animated.ScrollView
+      <Animated.ScrollView testID="page-scroll"
         onScroll={reduced ? undefined : trackScroll}
         scrollEventThrottle={16}
         onLayout={(event) => { viewport.value = event.nativeEvent.layout.height; }}
@@ -115,10 +116,13 @@ export function Page({ children }: { children: React.ReactNode }) {
           gap: 18,
         }}
       >
-        {children}
+        {React.Children.map(children,(child,index) => child == null || typeof child === "boolean" ? null :
+          <PageSection timeline={timeline} reduced={reduced} order={index} scroll={scroll} viewport={viewport}>
+            {child}
+          </PageSection>)}
       </Animated.ScrollView>
-      {!reduced && <Animated.View pointerEvents="none" style={[{
-        position: "absolute", top: 0, left: 0, width: "100%", height: 2,
+      {!reduced && <Animated.View pointerEvents="none" testID="page-scroll-progress" style={[{
+        position: "absolute", top: 0, left: 0, width: "100%", height: 3,
         transformOrigin: "left center", backgroundColor: c.accent,
       },progress]} />}
       </View>
@@ -155,7 +159,15 @@ export function B({
   const c = usePalette();
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
-  const press = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const selection = useSelectionMotion(active);
+  const press = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+    backgroundColor: interpolateColor(selection.value,[0,1],[c.card,"#C5FF38"]),
+    borderColor: interpolateColor(selection.value,[0,1],[c.line,"#C5FF38"]),
+  }),[c.card,c.line]);
+  const foreground = useAnimatedStyle(() => ({
+    color: interpolateColor(selection.value,[0,1],[c.ink,"#101308"]),
+  }),[c.ink]);
   return (
     <AnimatedPressable
       accessibilityRole="button"
@@ -164,14 +176,12 @@ export function B({
       {...(Platform.OS === "web" && selected !== undefined ? { "aria-pressed": selected } : {})}
       disabled={disabled}
       onPress={onPress}
-      onPressIn={() => { if (!reduced) scale.value = withTiming(0.97,{ duration: 100, easing: motionEaseOut }); }}
+      onPressIn={() => { if (!reduced) scale.value = withTiming(0.95,{ duration: 100, easing: motionEaseOut }); }}
       onPressOut={() => { if (!reduced) scale.value = withTiming(1,{ duration: 150, easing: motionEaseOut }); }}
       style={[
         {
         minHeight: 48,
         borderWidth: 1,
-        borderColor: active ? "#C5FF38" : c.line,
-        backgroundColor: active ? "#C5FF38" : c.card,
         borderRadius: 14,
         paddingHorizontal: 15,
         alignItems: "center",
@@ -180,9 +190,9 @@ export function B({
         },press,
       ]}
     >
-      <T bold size={14} style={{ color: active ? "#101308" : c.ink }}>
+      <Animated.Text style={[{ fontSize: 14, fontWeight: "800" },foreground]}>
         {selected ? "✓ " : ""}{title}
-      </T>
+      </Animated.Text>
     </AnimatedPressable>
   );
 }

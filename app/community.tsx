@@ -17,6 +17,10 @@ const sections = ["Chats","Notifications","News"];
 const sectionIn = FadeInUp.duration(180).easing(motionEaseOut);
 const releaseNotes = [
   {
+    version: "0.5.1", title: "Smoother navigation",
+    details: "Pages and chat panels animate on arrival. Cards ease into view as you scroll, with animation feedback on tabs and buttons.",
+  },
+  {
     version: "0.5.0", title: "A clearer view of your chats",
     details: "Record is now in the centre of the navigation bar. Chats show who is typing, when your message was read, voice playback in the thread and a preview image on videos.",
   },

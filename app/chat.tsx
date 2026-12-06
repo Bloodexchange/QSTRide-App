@@ -10,6 +10,7 @@ import { MediaPlayback } from "../src/components/MediaPlayback";
 import { ChatAttachments } from "../src/components/ChatAttachments";
 import { ChatBubble, TypingBubble } from "../src/components/ChatBubble";
 import { ArrowDown } from "../src/components/icons";
+import { SceneArrival, useScreenMotion } from "../src/components/ScreenMotion";
 import { motionEaseOut } from "../src/components/motion";
 import { loadChatMedia, newMessageId } from "../src/data/chatMedia";
 import { useChatPresence } from "../src/data/chatPresence";
@@ -32,6 +33,7 @@ function ChatBody({ id }: { id: string }) {
   const path = id ? "social/threads/" + encodeURIComponent(id) : null;
   const { data, error, refresh } = useResource<ChatPage>(path,owner,1500);
   const c = usePalette();
+  const arrival = useScreenMotion();
   const reduced = useReducedMotion();
   const keyboardInset = useWebKeyboardInset();
   const [text, setText] = React.useState("");
@@ -181,12 +183,13 @@ function ChatBody({ id }: { id: string }) {
       style={{ flex: 1, backgroundColor: c.bg, paddingBottom: keyboardInset }}>
     <SafeAreaView edges={["top","left","right","bottom"]}
       style={{ flex: 1, width: "100%", maxWidth: 760, alignSelf: "center" }}>
-      <View style={{ ...row, flexWrap: "nowrap", borderBottomWidth: 1, borderColor: c.line, padding: 12 }}>
+      <SceneArrival {...arrival} style={{ ...row, flexWrap: "nowrap", borderBottomWidth: 1, borderColor: c.line, padding: 12 }}>
         <B title="Back" onPress={() => router.canGoBack() ? router.back() : router.replace("/community")} />
         {data && <Avatar person={data.person} size={36} />}
         <T bold size={21} style={{ flexShrink: 1 }}>{data?.person.alias ?? "Messages"}</T>
-      </View>
+      </SceneArrival>
       {!!error && <View style={{ padding: 14 }}><T>{error}</T></View>}
+      <SceneArrival {...arrival} order={1} style={{ flex: 1, minHeight: 0 }}>
       {data ? <View style={{ flex: 1, minHeight: 0 }}>
         <FlatList ref={list} role="log" aria-label="Conversation messages" aria-live="polite"
         testID="conversation-messages"
@@ -219,7 +222,8 @@ function ChatBody({ id }: { id: string }) {
           </Pressable>
         </Animated.View>}
       </View> : <View style={{ flex: 1, padding: 14 }}><T muted>{error ? "" : "Opening conversation…"}</T></View>}
-      <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderColor: c.line }}>
+      </SceneArrival>
+      <SceneArrival {...arrival} order={2} style={{ padding: 12, gap: 8, borderTopWidth: 1, borderColor: c.line }}>
         {state === "accepted" && !!path && <ChatAttachments path={path} owner={owner} disabled={busy}
           onSent={showSent} />}
         {incoming ? <>
@@ -239,7 +243,7 @@ function ChatBody({ id }: { id: string }) {
             <B title={state === "new" ? "Send request" : "Send"} active disabled={busy || !text.trim()} onPress={send} />
           </View>}
         {!!status && <View accessibilityLiveRegion="polite"><T size={14}>{status}</T></View>}
-      </View>
+      </SceneArrival>
       {playing && <MediaPlayback kind={playing.kind} uri={playing.uri} close={closeMedia} />}
     </SafeAreaView>
   </KeyboardAvoidingView>;
