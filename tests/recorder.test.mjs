@@ -132,6 +132,11 @@ test("native SQL and recorder lifecycle with controlled location deliveries", as
   track.save();
   assert.equal(track.active(), undefined);
   assert.equal(repo.sessions()[0].state, "saved");
+  const saved = repo.savedHistory()[0];
+  assert.equal(saved.id,repo.sessions()[0].id);
+  assert.equal(saved.routeEnd,repo.latest(saved.id)?.t);
+  repo.cloudSet("summary." + saved.id,"test-summary");
+  assert.equal(repo.savedHistory()[0].cloud,"test-summary");
   repo.remove(s.id);
   assert.equal(repo.fixes(s.id).length, 0);
   background = false;

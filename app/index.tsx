@@ -18,15 +18,14 @@ import {
   usePalette,
 } from "../src/components/ui";
 import { WeeklyChart } from "../src/components/Chart";
-import { history, useRefresh, distance, elevation } from "../src/data/hooks";
+import { useHistory, distance, elevation } from "../src/data/hooks";
 import { seconds, clock } from "../src/domain/model";
 import { active } from "../src/data/tracker";
 import { RiderSearch } from "../src/components/RiderSearch";
 export default function Home() {
-  useRefresh();
   const p = usePrefs(),
     c = usePalette(),
-    all = history(),
+    all = useHistory(),
     today = new Date(),
     todayIndex = (today.getDay() + 6) % 7,
     days = Array.from(

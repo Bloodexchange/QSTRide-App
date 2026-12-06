@@ -30,7 +30,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       resetPrefs(repo.setting());
       useWorkoutSync.setState({ state: "idle", error: "" });
     }
-    setUser(account);
+    setUser((previous) => previous?.id === account?.id && previous?.name === account?.name &&
+      previous?.username === account?.username ? previous : account);
     setReady(true);
   }, []);
 
@@ -97,7 +98,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(timer);
   }, [owner, refresh]);
 
-  async function signOut() {
+  const signOut = React.useCallback(async () => {
     if (repo.active()) throw Error("Save or discard your current workout before signing out.");
     const owner = repo.owner();
     if (owner) await disconnectNotifications(owner);
@@ -106,9 +107,10 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     ++request.current;
     select(null);
     await storeAccount(null);
-  }
+  },[select]);
+  const context = React.useMemo(() => ({ user,refresh,signOut }),[user,refresh,signOut]);
 
-  return <Context.Provider value={{ user, refresh, signOut }}>{ready ? children : (
+  return <Context.Provider value={context}>{ready ? children : (
     <View style={{ flex: 1, backgroundColor: "#0A0A0B", justifyContent: "center" }}>
       <ActivityIndicator color="#C5FF38" accessibilityLabel="Opening QSTRide" />
     </View>

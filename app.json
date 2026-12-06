@@ -2,13 +2,13 @@
   "expo": {
     "name": "QSTRide",
     "slug": "qstride",
-    "version": "0.5.1",
+    "version": "0.5.2",
     "scheme": "qstride",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "android": {
       "package": "app.qstride.mobile",
-      "versionCode": 6,
+      "versionCode": 7,
       "allowBackup": false,
       "edgeToEdgeEnabled": true,
       "permissions": ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"],

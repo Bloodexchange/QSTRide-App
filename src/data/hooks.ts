@@ -16,21 +16,33 @@ export function useRefresh(timed = false) {
   return { revision: revision + useWorkoutSync((state) => state.revision), bump };
 }
 const summaries = new Map<string, { cloud?: string; routeEnd?: number; stats: ReturnType<typeof workoutSummary> }>();
+let cachedOwner = "";
 
-export function history() {
-  return repo.sessions()
-    .filter((session) => session.state === "saved")
-    .map((session) => {
-      const key = repo.owner() + "/" + session.id;
-      const cloud = repo.cloudGet("summary." + session.id);
-      const routeEnd = repo.latest(session.id)?.t;
-      let cached = summaries.get(key);
+function history() {
+  const owner = repo.owner();
+  if (cachedOwner !== owner) {
+    cachedOwner = owner;
+    summaries.clear();
+  }
+  const saved = repo.savedHistory();
+  const live = new Set(saved.map(({ id }) => id));
+  for (const id of summaries.keys()) {
+    if (!live.has(id)) summaries.delete(id);
+  }
+  return saved.map(({ routeEnd, cloud, ...session }) => {
+      let cached = summaries.get(session.id);
       if (!cached || cached.cloud !== cloud || cached.routeEnd !== routeEnd) {
         cached = { cloud, routeEnd, stats: workoutSummary(session.id) };
-        summaries.set(key, cached);
+        summaries.set(session.id, cached);
       }
       return { ...session, stats: cached.stats };
     });
+}
+
+export function useHistory() {
+  const { revision } = useRefresh();
+  const owner = repo.owner();
+  return React.useMemo(history,[owner,revision]);
 }
 export function distance(m: number, imperial: boolean) {
   return (m / (imperial ? 1609.344 : 1000)).toFixed(2);

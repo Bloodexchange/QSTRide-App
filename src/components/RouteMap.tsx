@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Modal, View } from "react-native";
 import {
   Map,
@@ -17,7 +17,8 @@ export default function RouteMap(props: RouteProps) {
     [failed, setFailed] = useState(false);
   const c = usePalette(),
     v = view(props),
-    zoom = useRef(v.zoom);
+    zoom = useRef(v.zoom),
+    geometry = useMemo(() => lines(props.groups),[props.groups]);
   const content = (
     <View style={{ gap: 8, flex: full ? 1 : undefined }}>
       <Map
@@ -30,7 +31,7 @@ export default function RouteMap(props: RouteProps) {
         onDidFinishLoadingMap={() => setFailed(false)}
       >
         <Camera ref={camera} initialViewState={v} />
-        <GeoJSONSource data={lines(props.groups)}>
+        <GeoJSONSource data={geometry}>
           <Layer
             type="line"
             paint={{ "line-color": "#466400", "line-width": 5 }}

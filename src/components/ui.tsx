@@ -10,10 +10,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { create } from "zustand";
-import Animated, { interpolateColor, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion,
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion,
   useSharedValue, withTiming } from "react-native-reanimated";
 import { motionEaseOut } from "./motion";
-import { PageSection, useScreenMotion, useSelectionMotion } from "./ScreenMotion";
+import { PageSection, useScreenMotion } from "./ScreenMotion";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const defaults = {
@@ -116,10 +116,11 @@ export function Page({ children }: { children: React.ReactNode }) {
           gap: 18,
         }}
       >
-        {React.Children.map(children,(child,index) => child == null || typeof child === "boolean" ? null :
-          <PageSection timeline={timeline} reduced={reduced} order={index} scroll={scroll} viewport={viewport}>
+        {React.Children.toArray(children).map((child,index) => index < 10 ?
+          <PageSection key={React.isValidElement(child) && child.key || index}
+            timeline={timeline} reduced={reduced} order={index} scroll={scroll} viewport={viewport}>
             {child}
-          </PageSection>)}
+          </PageSection> : child)}
       </Animated.ScrollView>
       {!reduced && <Animated.View pointerEvents="none" testID="page-scroll-progress" style={[{
         position: "absolute", top: 0, left: 0, width: "100%", height: 3,
@@ -159,15 +160,7 @@ export function B({
   const c = usePalette();
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
-  const selection = useSelectionMotion(active);
-  const press = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-    backgroundColor: interpolateColor(selection.value,[0,1],[c.card,"#C5FF38"]),
-    borderColor: interpolateColor(selection.value,[0,1],[c.line,"#C5FF38"]),
-  }),[c.card,c.line]);
-  const foreground = useAnimatedStyle(() => ({
-    color: interpolateColor(selection.value,[0,1],[c.ink,"#101308"]),
-  }),[c.ink]);
+  const press = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
     <AnimatedPressable
       accessibilityRole="button"
@@ -182,6 +175,8 @@ export function B({
         {
         minHeight: 48,
         borderWidth: 1,
+        borderColor: active ? "#C5FF38" : c.line,
+        backgroundColor: active ? "#C5FF38" : c.card,
         borderRadius: 14,
         paddingHorizontal: 15,
         alignItems: "center",
@@ -190,9 +185,9 @@ export function B({
         },press,
       ]}
     >
-      <Animated.Text style={[{ fontSize: 14, fontWeight: "800" },foreground]}>
+      <T bold size={14} style={{ color: active ? "#101308" : c.ink, textAlign: "center" }}>
         {selected ? "✓ " : ""}{title}
-      </Animated.Text>
+      </T>
     </AnimatedPressable>
   );
 }

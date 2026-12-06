@@ -4,7 +4,7 @@ import * as L from "expo-location";
 import { Page, Card, T, B, sports, usePrefs } from "../src/components/ui";
 import { Choices, Field } from "../src/components/form";
 import { repo } from "../src/data/db";
-import { history, distance, elevation, useRefresh } from "../src/data/hooks";
+import { useHistory, distance, elevation } from "../src/data/hooks";
 import { share } from "../src/data/share";
 import { sections, seconds, clock } from "../src/domain/model";
 import { AccountCard } from "../src/components/AccountCard";
@@ -14,14 +14,19 @@ import { useResource } from "../src/data/socialClient";
 import type { SocialProfile } from "../src/domain/social";
 import { router } from "expo-router";
 export default function Profile() {
-  useRefresh();
   const owner = useAccount().user?.id ?? "";
-  const { data: social } = useResource<SocialProfile>("social/me", owner);
+  const { data: social, error: socialError, refresh: refreshSocial } = useResource<SocialProfile>("social/me", owner);
   const pref = usePrefs(),
     [name, setName] = useState(pref.name),
     [goal, setGoal] = useState(String(pref.goal / 1000)),
     [msg, say] = useState(""),
-    all = history();
+    all = useHistory();
+  const totals = React.useMemo(() => all.reduce((total,s) => ({
+    distance: total.distance + s.stats.distance,
+    longest: Math.max(total.longest,s.stats.distance),
+    gain: total.gain + s.stats.gain,
+    seconds: total.seconds + seconds(s),
+  }),{ distance: 0, longest: 0, gain: 0, seconds: 0 }),[all]);
   function update(p: Partial<typeof pref>) {
     const next = { ...pref, ...p };
     repo.configure(JSON.stringify(next));
@@ -35,8 +40,6 @@ export default function Profile() {
       <AccountCard />
       {social ? <>
         <ProfileHeader person={social} />
-        <B title="View my shared workouts" onPress={() => router.push({ pathname: "/person", params: { id: owner } })} />
-        <B title="Edit community profile" onPress={() => router.push("/edit-community")} />
       </> : <Card>
         <View
           style={{
@@ -57,18 +60,23 @@ export default function Profile() {
         </T>
         <T muted>
           {all.length} activities · Longest workout{" "}
-          {distance(
-            all.reduce((best, s) => Math.max(best, s.stats.distance), 0),
-            pref.imperial,
-          )}{" "}
+          {distance(totals.longest,pref.imperial)}{" "}
           {pref.imperial ? "mi" : "km"}
         </T>
       </Card>}
+      {!!owner && <Card>
+        <B title="View my shared workouts" onPress={() => router.push({ pathname: "/person", params: { id: owner } })} />
+        <B title="Edit community profile" onPress={() => router.push("/edit-community")} />
+        {!!socialError && <>
+          <T size={14} muted>{socialError}</T>
+          <B title="Retry profile" onPress={refreshSocial} />
+        </>}
+      </Card>}
       <Card>
         <T bold>Lifetime activity</T>
-        <T>{distance(all.reduce((total,s)=>total+s.stats.distance,0),pref.imperial)} {pref.imperial?'mi':'km'} recorded</T>
-        <T>{clock(all.reduce((total,s)=>total+seconds(s),0))} total time</T>
-        <T>{elevation(all.reduce((total,s)=>total+s.stats.gain,0),pref.imperial)} elevation gain</T>
+        <T>{distance(totals.distance,pref.imperial)} {pref.imperial?'mi':'km'} recorded</T>
+        <T>{clock(totals.seconds)} total time</T>
+        <T>{elevation(totals.gain,pref.imperial)} elevation gain</T>
       </Card>
       <Card>
         <T bold>Personal records</T>

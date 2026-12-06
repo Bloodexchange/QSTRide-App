@@ -187,18 +187,19 @@ export function ChatAttachments({ path, owner, disabled, onSent }: {
       </View>
       {preview && <MediaPlayback kind={kind} uri={draft.uri} close={() => setPreview(false)} />}
     </> : <>
-      <View style={row}>
+      <View style={{ flexDirection: "row", gap: 8, alignItems: "stretch" }}>
         {([{ label: "Record voice", Icon: Mic, action: startVoice },
           { label: "Video message", Icon: Video, action: () => { Keyboard.dismiss(); setVideoMenu(!videoMenu); } }]).map(({ label, Icon, action }) =>
           <Pressable key={label} accessibilityRole="button" accessibilityLabel={label}
             accessibilityState={{ disabled: busy || disabled }} disabled={busy || disabled}
-            style={({ pressed }) => ({ ...row, minHeight: 44, borderWidth: 1, borderColor: c.line, borderRadius: 12,
-              paddingHorizontal: 11, gap: 6, opacity: busy || disabled ? 0.5 : pressed ? 0.7 : 1 })}
+            style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, flexDirection: "row",
+              justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: c.line, borderRadius: 12,
+              padding: 7, gap: 6, opacity: busy || disabled ? 0.5 : pressed ? 0.7 : 1 })}
             onPress={action}>
-            <Icon size={18} color={c.accent} /><T bold size={13}>{label}</T>
+            <Icon size={18} color={c.accent} /><T bold size={13} style={{ flexShrink: 1, textAlign: "center" }}>{label}</T>
           </Pressable>)}
-        {busy && <T muted size={13}>Preparing…</T>}
       </View>
+      {busy && <T muted size={13}>Preparing…</T>}
       {videoMenu && <View style={row}>
         <B title="Choose video" disabled={busy} onPress={() => pickVideo(false)} />
         {Platform.OS !== "web" && <B title="Record video" disabled={busy} onPress={() => pickVideo(true)} />}

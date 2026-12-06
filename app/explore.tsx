@@ -5,17 +5,18 @@ import { Choices } from "../src/components/form";
 import RouteMap from "../src/components/RouteMap";
 import { sections } from "../src/domain/model";
 import { repo } from "../src/data/db";
-import { history, useRefresh, distance } from "../src/data/hooks";
+import { useHistory, distance } from "../src/data/hooks";
 export default function Explore() {
-  useRefresh();
+  const all = useHistory();
   const [filter, set] = useState("All"),
     [saved, mark] = useState(false),
     [id, select] = useState(""),
     p = usePrefs();
-  const rows = history().filter(
+  const rows = all.filter(
       (s) => (filter === "All" || s.sport === filter) && (!saved || s.star),
     ),
     s = rows.find((x) => x.id === id) ?? rows[0];
+  const groups = React.useMemo(() => s ? sections(repo.fixes(s.id),p.privateEnds) : [],[s,p.privateEnds]);
   return (
     <Page>
       <T bold size={36}>
@@ -23,7 +24,7 @@ export default function Explore() {
       </T>
       <RouteMap
         key={s?.id ?? "world"}
-        groups={s ? sections(repo.fixes(s.id), p.privateEnds) : []}
+        groups={groups}
       />
       <T bold size={23}>
         Your routes

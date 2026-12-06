@@ -48,6 +48,14 @@ export async function api<T>(path: string, userId?: string, options?: RequestIni
     response.status === 204 ? undefined as T : response.json());
 }
 
+export async function apiResource<T>(path: string, owner: string, signal: AbortSignal, etag?: string) {
+  return accountRequest(path,owner,{ signal, headers: etag ? { "If-None-Match": etag, "Cache-Control": "max-age=0" } : undefined },
+    async (response) => response.status === 304 ? null : {
+      data: await response.json() as T,
+      etag: response.headers.get("etag") ?? undefined,
+    });
+}
+
 export function apiMedia(path: string, userId: string) {
   return accountRequest(path,userId,undefined,(response) => response.arrayBuffer(),60_000);
 }
@@ -72,18 +80,35 @@ async function accountRequest<T>(
     if (cookie) headers.set("cookie", cookie);
   }
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(),timeoutMs);
+  const caller = options?.signal;
+  const cancel = () => controller.abort();
+  if (caller?.aborted) cancel();
+  caller?.addEventListener("abort",cancel,{ once: true });
+  let expired = false;
+  const timeout = setTimeout(() => { expired = true; cancel(); },timeoutMs);
   try {
     const response = await fetch(baseURL + "/api/" + path, {
       ...options, headers, credentials: native ? "omit" : "include",
-      signal: options?.signal ?? controller.signal,
+      signal: controller.signal,
     });
-    if (!response.ok) {
+    if (!response.ok && response.status !== 304) {
       const data = await response.json().catch(() => null);
-      throw Error(data?.error || "Could not load this from QSTRide. Try again.");
+      const label = response.status === 401 ? "Your session has expired. Sign in again." :
+        response.status >= 500 ? "The QSTRide server is temporarily unavailable. Try again." :
+          "Could not load this from QSTRide. Try again.";
+      throw Error(typeof data?.error === "string" ? data.error : label);
     }
     return await read(response);
+  } catch (error) {
+    if (caller?.aborted) throw error;
+    if (expired) throw Error("The QSTRide server took too long to respond. Try again.");
+    if (error instanceof TypeError || (error instanceof Error && (
+      /^(AbortError|NetworkError)$/.test(error.name) || /^(Aborted\.?|Network request failed)$/i.test(error.message)
+    )))
+      throw Error("Could not reach QSTRide. Check your connection and try again.");
+    throw error;
   } finally {
     clearTimeout(timeout);
+    caller?.removeEventListener("abort",cancel);
   }
 }

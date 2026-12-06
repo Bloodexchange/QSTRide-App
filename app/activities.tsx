@@ -2,13 +2,13 @@ import React, { useState } from "react";
 import { router } from "expo-router";
 import { Page, Card, T, B, sports, usePrefs } from "../src/components/ui";
 import { Choices } from "../src/components/form";
-import { useRefresh, history, distance } from "../src/data/hooks";
+import { useHistory, distance } from "../src/data/hooks";
 import { clock, seconds } from "../src/domain/model";
 export default function Activities() {
   const [filter, set] = useState("All"),
     pref = usePrefs();
-  useRefresh();
-  const all = history().filter((s) => filter === "All" || s.sport === filter);
+  const history = useHistory();
+  const all = React.useMemo(() => history.filter((s) => filter === "All" || s.sport === filter),[history,filter]);
   return (
     <Page>
       <T bold size={36}>

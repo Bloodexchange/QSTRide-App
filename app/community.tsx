@@ -17,6 +17,10 @@ const sections = ["Chats","Notifications","News"];
 const sectionIn = FadeInUp.duration(180).easing(motionEaseOut);
 const releaseNotes = [
   {
+    version: "0.5.2", title: "Smoother screens and quicker profile access",
+    details: "Navigation animations are more visible. Profile and rider search can retry a failed connection, and the chat media controls stay centred.",
+  },
+  {
     version: "0.5.1", title: "Smoother navigation",
     details: "Pages and chat panels animate on arrival. Cards ease into view as you scroll, with animation feedback on tabs and buttons.",
   },

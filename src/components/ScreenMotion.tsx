@@ -2,12 +2,13 @@ import React from "react";
 import { AccessibilityInfo, Platform, View, type ViewStyle } from "react-native";
 import { useFocusEffect } from "expo-router";
 import Animated, {
-  cancelAnimation, Easing, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming,
+  cancelAnimation, Easing, ReduceMotion, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming,
   type SharedValue,
 } from "react-native-reanimated";
 import { motionEaseOut } from "./motion";
 
-const timing = { duration: 260, easing: motionEaseOut };
+const timing = { duration: 220, easing: motionEaseOut };
+const screenDuration = 460;
 
 export function useScreenMotion() {
   const [reduced, setReduced] = React.useState(() =>
@@ -31,10 +32,13 @@ export function useScreenMotion() {
   const timeline = useSharedValue(1);
   useFocusEffect(React.useCallback(() => {
     timeline.value = 0;
-    timeline.value = withTiming(1,reduced
-      ? { duration: 120, easing: motionEaseOut, reduceMotion: ReduceMotion.Never }
-      : { duration: 360, easing: Easing.linear });
+    const firstFrame = requestAnimationFrame(() => {
+      timeline.value = withTiming(1,reduced
+        ? { duration: 140, easing: Easing.linear, reduceMotion: ReduceMotion.Never }
+        : { duration: screenDuration, easing: Easing.linear });
+    });
     return () => {
+      cancelAnimationFrame(firstFrame);
       cancelAnimation(timeline);
       timeline.value = 1;
     };
@@ -61,8 +65,8 @@ export function SceneArrival({ children,timeline,reduced,order = 0,style }: Ente
   const animated = useAnimatedStyle(() => {
     const frame = entrance(timeline.value,order,reduced);
     return {
-      opacity: interpolate(frame,[0,1],[reduced ? 0.76 : 0.5,1]),
-      transform: [{ translateY: reduced ? 0 : 19 * (1 - frame) }],
+      opacity: 1 - (reduced ? 0.24 : 0.65) * (1 - frame),
+      transform: [{ translateY: reduced ? 0 : 30 * (1 - frame) }],
     };
   },[reduced,order]);
   return <Animated.View testID="scene-arrival" style={[style,animated]}>{children}</Animated.View>;
@@ -73,18 +77,25 @@ export function PageSection({ children,timeline,reduced,order = 0,scroll,viewpor
   viewport: SharedValue<number>;
 }) {
   const top = useSharedValue(-1);
-  const appearance = useSharedValue(0);
-  React.useEffect(() => {
-    appearance.value = withTiming(1,{ duration: reduced ? 120 : 200, easing: motionEaseOut });
-  },[appearance,reduced]);
+  const seen = useSharedValue(false);
+  const reveal = useSharedValue(0);
+  useAnimatedReaction(
+    () => reduced || (viewport.value > 0 && top.value >= 0 &&
+      scroll.value + viewport.value > top.value + 42),
+    (isVisible) => {
+      if (isVisible && !seen.value) {
+        seen.value = true;
+        if (timeline.value < 1 || reduced) reveal.value = 1;
+        else reveal.value = withTiming(1,{ duration: 270, easing: motionEaseOut });
+      }
+    },[reduced],
+  );
   const frame = useAnimatedStyle(() => {
-    const opening = Math.min(appearance.value,entrance(timeline.value,order,reduced));
-    const visibleBottom = scroll.value + viewport.value;
-    const edge = reduced || viewport.value === 0 || top.value < 0
-      ? 1 : Math.min(1,Math.max(0,(visibleBottom - top.value + 4) / 105));
+    const opening = order < 4 ? entrance(timeline.value,order,reduced) : 1;
+    const edge = reduced || top.value < 0 || viewport.value === 0 ? 1 : reveal.value;
     return {
-      opacity: interpolate(opening,[0,1],[reduced ? 0.76 : 0.5,1]) * interpolate(edge,[0,1],[0.55,1]),
-      transform: [{ translateY: reduced ? 0 : 19 * (1 - opening) + 22 * (1 - edge) }],
+      opacity: (1 - (reduced ? 0.24 : 0.65) * (1 - opening)) * (0.62 + 0.38 * edge),
+      transform: [{ translateY: reduced ? 0 : 30 * (1 - opening) + 24 * (1 - edge) }],
     };
   },[order,reduced]);
   return <View collapsable={false} onLayout={(event) => { top.value = event.nativeEvent.layout.y; }}>

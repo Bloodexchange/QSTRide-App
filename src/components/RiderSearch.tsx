@@ -19,7 +19,7 @@ export function RiderSearch() {
     return () => clearTimeout(timer);
   },[current]);
   const path = term === current && term.length >= 2 ? "social/search?q=" + encodeURIComponent(term) : null;
-  const { data, error } = useResource<Person[]>(path,owner);
+  const { data, error, refresh } = useResource<Person[]>(path,owner);
 
   return <View style={{ gap: 8 }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50,
@@ -37,7 +37,7 @@ export function RiderSearch() {
     </View>
     {!!current && <View style={{ gap: 8, padding: 12, borderRadius: 16, backgroundColor: c.card }}>
       {!owner ? <B title="Sign in to search riders" onPress={() => router.push("/account")} /> :
-        error ? <T size={14}>{error}</T> :
+        error ? <><T size={14}>{error}</T><B title="Retry search" onPress={refresh} /></> :
           current.length < 2 ? <T size={14} muted>Enter at least two characters.</T> :
             !data ? <T size={14} muted>Searching…</T> :
               data.length ? data.map((person) => <PersonRow key={person.id} person={person} />) :

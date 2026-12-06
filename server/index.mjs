@@ -81,7 +81,8 @@ app.use("/api", (req, res, next) => {
     res.vary("Origin");
     res.set("Access-Control-Allow-Origin", origin);
     res.set("Access-Control-Allow-Credentials", "true");
-    res.set("Access-Control-Allow-Headers", "content-type, x-qstride-user, x-qstride-voice, x-requested-with, x-better-auth-redirect");
+    res.set("Access-Control-Allow-Headers", "cache-control, content-type, if-none-match, x-qstride-user, x-qstride-voice, x-requested-with, x-better-auth-redirect");
+    res.set("Access-Control-Expose-Headers", "etag");
     res.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
   }
   if (req.method === "OPTIONS") return res.sendStatus(204);

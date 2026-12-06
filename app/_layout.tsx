@@ -11,7 +11,7 @@ import {
   MessageCircle,
   type LucideIcon,
 } from "../src/components/icons";
-import { View, Image, useWindowDimensions } from "react-native";
+import { Platform, View, Image, useWindowDimensions } from "react-native";
 import Animated, {
   FadeIn,
   useAnimatedStyle,
@@ -73,9 +73,11 @@ function AppTabs() {
   return (
     <GestureHandlerRootView key={user?.id || "guest"} style={{ flex: 1 }}>
       <Tabs
+        backBehavior="history"
         screenOptions={{
           headerShown: false,
           animation: "none",
+          freezeOnBlur: Platform.OS !== "web",
           sceneStyle: { backgroundColor: c.bg },
           tabBarActiveTintColor: c.ink,
           tabBarInactiveTintColor: c.muted,

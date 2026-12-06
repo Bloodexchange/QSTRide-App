@@ -20,7 +20,11 @@ export default function EditCommunityProfile() {
     <B title="Back" onPress={() => router.canGoBack() ? router.back() : router.replace("/community")} />
     <T bold size={34}>Community profile</T>
     {profile.data ? <Editor key={owner} owner={owner} profile={profile.data} />
-      : <Card><T muted>{profile.error ?? "Loading profile…"}</T></Card>}
+      : <Card>
+        <T muted>{profile.error ?? (owner ? "Loading profile…" : "Sign in to edit your community profile.")}</T>
+        {profile.error ? <B title="Retry profile" onPress={profile.refresh} /> :
+          !owner && <B title="Sign in" onPress={() => router.push("/account")} />}
+      </Card>}
   </Page>;
 }
 

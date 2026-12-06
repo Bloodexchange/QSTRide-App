@@ -143,6 +143,16 @@ test("real API keeps account data private and enforces community permissions", {
   await put(bobPath + "/follow",alice,{ follow: true });
   assert.equal((await get(bobPath,alice)).data.followers,1);
   assert.equal((await get(bobPath + "/followers",bob)).data[0].id,alice.id);
+  const followerURL = base + "/api/social/" + bobPath + "/followers";
+  const authHeaders = { origin: base, cookie: bob.cookie, "x-qstride-user": bob.id };
+  const firstList = await fetch(followerURL,{ headers: authHeaders });
+  assert.equal(firstList.status,200);
+  const revision = firstList.headers.get("etag");
+  assert.ok(revision);
+  await firstList.json();
+  const unchanged = await fetch(followerURL,{ headers: { ...authHeaders, "if-none-match": revision, "cache-control": "max-age=0" } });
+  assert.equal(unchanged.status,304);
+  assert.equal((await fetch(followerURL,{ headers: { "if-none-match": revision } })).status,401);
 
   const first = { id: "social-test-message-1", text: "Want to ride this weekend?" };
   await post(bobChat,alice,first);

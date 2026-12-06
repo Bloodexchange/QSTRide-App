@@ -33,6 +33,17 @@ export const repo = {
   active: () => db().getFirstSync<Session>("SELECT id,sport,name,start,end,state,seg,since,elapsed,star FROM sessions WHERE owner=? AND state!='saved' LIMIT 1", owner) ?? undefined,
   activeAny: () => db().getFirstSync<Session>("SELECT * FROM sessions WHERE state!='saved' LIMIT 1") ?? undefined,
   sessions: () => db().getAllSync<Session>("SELECT id,sport,name,start,end,state,seg,since,elapsed,star FROM sessions WHERE owner=? ORDER BY start DESC", owner),
+  savedHistory: () => db().getAllSync<Session & { routeEnd: number | null; cloud: string | null }>(`
+    SELECT s.id,s.sport,s.name,s.start,s.end,s.state,s.seg,s.since,s.elapsed,s.star,
+      (SELECT t FROM fixes WHERE id=s.id ORDER BY t DESC LIMIT 1) AS routeEnd,
+      settings.v AS cloud
+    FROM sessions s
+    LEFT JOIN settings ON settings.k=(? || s.id)
+    WHERE s.owner=? AND s.state='saved'
+    ORDER BY s.start DESC
+  `, scoped("cloud/summary."), owner).map(({ routeEnd, cloud, ...s }) => ({
+    ...s, routeEnd: routeEnd ?? undefined, cloud: cloud ?? undefined,
+  })),
   guestSaved: () => db().getAllSync<Session>("SELECT id,sport,name,start,end,state,seg,since,elapsed,star FROM sessions WHERE owner='' AND state='saved' ORDER BY start DESC"),
   adoptGuest: (id: string) => db().runSync("UPDATE sessions SET owner=? WHERE owner='' AND state='saved' AND id=?", owner, id),
   fixes: (id: string) =>

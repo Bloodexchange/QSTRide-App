@@ -21,17 +21,18 @@ export default function Record() {
     [sport, setSport] = useState(pref.sport),
     [busy, lock] = useState(false),
     [error, fail] = useState(""),
-    { bump } = useRefresh(true),
+    s = track.active(),
+    { bump } = useRefresh(s?.state === "recording"),
     reduced = useReducedMotion();
   React.useEffect(() => {
     if (params.sport && sports.includes(params.sport)) setSport(params.sport);
   }, [params.sport]);
-  const s = track.active(),
-    points = React.useMemo(
+  const points = React.useMemo(
       () => (s ? repo.fixes(s.id) : []),
       [s?.id, s && repo.latest(s.id)?.t],
     ),
     m = React.useMemo(() => metrics(points), [points]),
+    groups = React.useMemo(() => sections(points,false),[points]),
     live = s ? repo.reading(s.id) : undefined,
     last = live ?? points.at(-1),
     fresh = last && Date.now() - last.t < 30000;
@@ -83,7 +84,7 @@ export default function Record() {
         </T>
       )}
       {s?.state === "recording" && track.foregroundOnly() && <T muted>Keep QSTRide open. Location is available in the foreground.</T>}
-      <RouteMap groups={sections(points, false)} live={last} />
+      <RouteMap groups={groups} live={last} />
       <Card>
         <T muted>Distance</T>
         <Reading

@@ -20,6 +20,10 @@ export const repo = {
   active,
   activeAny: active,
   sessions,
+  savedHistory: () => sessions().filter((session) => session.state === "saved").map((session) => {
+    const cloud = repo.cloudGet("summary." + session.id);
+    return { ...session, cloud, routeEnd: fixes(session.id).at(-1)?.t };
+  }),
   guestSaved,
   adoptGuest: (id: string) => {
     const session = guestSaved().find((item) => item.id === id);

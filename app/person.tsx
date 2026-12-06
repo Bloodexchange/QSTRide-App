@@ -11,7 +11,7 @@ import type { SocialProfile } from "../src/domain/social";
 export default function PersonProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const owner = useAccount().user?.id ?? "";
-  const path = id ? "social/people/" + encodeURIComponent(id) : null;
+  const path = id ? id === owner ? "social/me" : "social/people/" + encodeURIComponent(id) : null;
   const { data, error, refresh } = useResource<SocialProfile>(path,owner);
   const [busy, setBusy] = React.useState(false);
   const [status, setStatus] = React.useState("");
@@ -31,7 +31,11 @@ export default function PersonProfile() {
 
   return <Page>
     <B title="Back" onPress={() => router.canGoBack() ? router.back() : router.replace("/community")} />
-    {!data && <T muted>{error ?? "Loading profile…"}</T>}
+    {!data && <Card>
+      <T muted>{error ?? (!owner ? "Sign in to view this profile." : "Loading profile…")}</T>
+      {error ? <B title="Retry profile" onPress={refresh} /> :
+        !owner && <B title="Sign in" onPress={() => router.push("/account")} />}
+    </Card>}
     {data && <>
       <ProfileHeader person={data} />
       {owner === id ? <B title="Edit profile" onPress={() => router.push("/edit-community")} /> : <>
